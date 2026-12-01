@@ -15,7 +15,6 @@ import {
   defaultPayday,
   formatDateDisplay,
   parseDateInput,
-  startOfDay,
   toDateInputValue,
 } from '../../lib/dates'
 import {
@@ -101,7 +100,6 @@ export function WeekBudget() {
   const [knownExpenses, setKnownExpenses] = useKnownExpenses()
   const [show7525, setShow7525] = useState(false)
 
-  const today = startOfDay(new Date())
   const normalized = normalizeWeekBudgetState(state)
 
   const result = useMemo(() => {
@@ -116,11 +114,10 @@ export function WeekBudget() {
       sum,
       startDate: start,
       payday,
-      referenceDate: today,
       periodDays: normalized.periodDays,
       expenses: toKnownExpenses(knownExpenses.expenses),
     })
-  }, [normalized, knownExpenses.expenses, today])
+  }, [normalized, knownExpenses.expenses])
 
   const rule7525 = useMemo(() => {
     if (!show7525 || !result) return null
@@ -131,7 +128,7 @@ export function WeekBudget() {
       weeklyBudget: result.weekBudget,
       availableSum,
       endBalance,
-      upcomingExpenseTotal: result.upcomingExpenseTotal,
+      upcomingExpenseTotal: result.periodReservedExpenseTotal,
     })
   }, [show7525, result, normalized.sumRaw, normalized.endBalanceRaw])
 
@@ -285,12 +282,12 @@ export function WeekBudget() {
 
             {result.dueExpenseCount > 0 ? (
               <Text variant="meta" className="week-budget__due-summary">
-                {result.dueExpenseCount} due expense
-                {result.dueExpenseCount === 1 ? '' : 's'} totaling{' '}
+                {result.dueExpenseCount} expense
+                {result.dueExpenseCount === 1 ? '' : 's'} due on or before the
+                from date totaling{' '}
                 {formatAmount(Math.round(result.dueExpenseTotal))}{' '}
-                {result.dueExpenseCount === 1 ? 'is' : 'are'} highlighted and
-                left out of the weekly calculation — adjust the available sum
-                first.
+                {result.dueExpenseCount === 1 ? 'is' : 'are'} left out of the
+                weekly calculation — adjust the available sum first.
               </Text>
             ) : null}
 
@@ -328,7 +325,8 @@ export function WeekBudget() {
           <>
             <Text variant="meta">
               Spending is inferred as start available sum minus end balance,
-              after reserved known expenses. 25% of anything still unspent versus
+              after known expenses reserved in this period (including ones whose
+              due date has already passed). 25% of anything still unspent versus
               the weekly budget moves to savings; 75% stays in the account.
             </Text>
 
@@ -353,9 +351,9 @@ export function WeekBudget() {
                     value={formatAmount(Math.round(result.weekBudget))}
                   />
                   <Stat
-                    label="Reserved expenses"
+                    label="Reserved in period"
                     value={formatAmount(
-                      Math.round(result.upcomingExpenseTotal),
+                      Math.round(result.periodReservedExpenseTotal),
                     )}
                   />
                 </StatGroup>

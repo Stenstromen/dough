@@ -1,8 +1,10 @@
-import { addCalendarDays } from '../../lib/dates'
+import { addCalendarDays, isOnOrBefore } from '../../lib/dates'
 import {
   calculateDayBudget,
+  isExpenseDue,
   type DayBudgetInput,
   type DayBudgetResult,
+  type KnownExpense,
 } from '../DayBudget/calculate'
 
 export interface WeekBudgetInput extends DayBudgetInput {
@@ -15,6 +17,12 @@ export interface WeekBudgetResult extends DayBudgetResult {
   /** Inclusive last day of the budgeting window (from date + periodDays − 1). */
   periodEndDate: Date
   weekBudget: number
+  /**
+   * Known expenses reserved for this budgeting window: undated, or due after
+   * the from-date through period end. Stays stable through the period so 75/25
+   * at the end is not skewed when those due dates have already passed.
+   */
+  periodReservedExpenseTotal: number
 }
 
 export interface Rule7525Input {
@@ -51,10 +59,37 @@ export function clampPeriodDays(value: number): number {
   return Math.min(MAX_PERIOD_DAYS, Math.max(MIN_PERIOD_DAYS, Math.round(value)))
 }
 
+/** Expenses expected to leave during the window (for 75/25 reconciliation). */
+export function periodReservedExpenseTotal(
+  expenses: KnownExpense[],
+  startDate: Date,
+  periodEndDate: Date,
+): number {
+  let total = 0
+  for (const expense of expenses) {
+    const amount = Math.max(0, expense.amount)
+    if (!expense.dueDate) {
+      total += amount
+      continue
+    }
+    // Already due at period start — should already be reflected in the sum.
+    if (isExpenseDue(expense, startDate)) continue
+    // Due after the window — still in the end balance if unpaid; leave out.
+    if (!isOnOrBefore(expense.dueDate, periodEndDate)) continue
+    total += amount
+  }
+  return total
+}
+
 export function calculateWeekBudget(
   input: WeekBudgetInput,
 ): WeekBudgetResult | null {
-  const day = calculateDayBudget(input)
+  // Anchor due/upcoming to the from-date (not "today") so expenses that fall
+  // inside the window stay reserved for planning and 75/25 through period end.
+  const day = calculateDayBudget({
+    ...input,
+    referenceDate: input.startDate,
+  })
   if (!day) return null
 
   const requested = clampPeriodDays(input.periodDays ?? DEFAULT_PERIOD_DAYS)
@@ -67,6 +102,11 @@ export function calculateWeekBudget(
     periodDays,
     periodEndDate,
     weekBudget,
+    periodReservedExpenseTotal: periodReservedExpenseTotal(
+      input.expenses,
+      input.startDate,
+      periodEndDate,
+    ),
   }
 }
 

@@ -3,6 +3,7 @@ import {
   calculate7525,
   calculateWeekBudget,
   clampPeriodDays,
+  periodReservedExpenseTotal,
 } from './calculate'
 
 describe('clampPeriodDays', () => {
@@ -20,7 +21,6 @@ describe('calculateWeekBudget', () => {
       sum: 9_000,
       startDate: new Date(2026, 10, 16),
       payday: new Date(2026, 10, 25),
-      referenceDate: new Date(2026, 10, 16),
       periodDays: 7,
       expenses: [
         {
@@ -40,6 +40,7 @@ describe('calculateWeekBudget', () => {
       periodDays: 7,
       weekBudget: 6_300,
       upcomingExpenseTotal: 900,
+      periodReservedExpenseTotal: 900,
     })
     expect(result?.periodEndDate).toEqual(new Date(2026, 10, 22))
   })
@@ -58,6 +59,80 @@ describe('calculateWeekBudget', () => {
     expect(result?.dailyBudget).toBe(500)
     expect(result?.weekBudget).toBe(1_000)
     expect(result?.periodEndDate).toEqual(new Date(2026, 10, 24))
+  })
+
+  it('keeps in-period expenses reserved even when a later referenceDate is passed', () => {
+    // From Nov 16, 7-day window ends Nov 22. Expense due Nov 20 has "passed"
+    // relative to Nov 21, but must still count for planning and 75/25.
+    const result = calculateWeekBudget({
+      sum: 9_000,
+      startDate: new Date(2026, 10, 16),
+      payday: new Date(2026, 10, 25),
+      referenceDate: new Date(2026, 10, 21),
+      periodDays: 7,
+      expenses: [
+        {
+          id: '1',
+          name: 'Before period',
+          amount: 400,
+          dueDate: new Date(2026, 10, 15),
+        },
+        {
+          id: '2',
+          name: 'During period',
+          amount: 900,
+          dueDate: new Date(2026, 10, 20),
+        },
+        {
+          id: '3',
+          name: 'After period',
+          amount: 500,
+          dueDate: new Date(2026, 10, 24),
+        },
+      ],
+    })
+
+    expect(result).toMatchObject({
+      dueExpenseTotal: 400,
+      dueExpenseCount: 1,
+      // All after from-date stay upcoming for the payday-horizon plan.
+      upcomingExpenseTotal: 1_400,
+      available: 7_600,
+      periodReservedExpenseTotal: 900,
+      periodEndDate: new Date(2026, 10, 22),
+    })
+  })
+})
+
+describe('periodReservedExpenseTotal', () => {
+  it('includes undated and in-window dues, excludes pre-start and post-window', () => {
+    expect(
+      periodReservedExpenseTotal(
+        [
+          {
+            id: '1',
+            name: 'Past',
+            amount: 100,
+            dueDate: new Date(2026, 10, 15),
+          },
+          {
+            id: '2',
+            name: 'In window',
+            amount: 200,
+            dueDate: new Date(2026, 10, 20),
+          },
+          {
+            id: '3',
+            name: 'After window',
+            amount: 300,
+            dueDate: new Date(2026, 10, 24),
+          },
+          { id: '4', name: 'Undated', amount: 50 },
+        ],
+        new Date(2026, 10, 16),
+        new Date(2026, 10, 22),
+      ),
+    ).toBe(250)
   })
 })
 
