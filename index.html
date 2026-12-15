@@ -10,20 +10,43 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Dough" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta
       name="description"
       content="Dough — simple finance widgets for everyday money decisions."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <title>Dough</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #0f1c14;
+        color: #eef6ef;
+      }
+
+      #root {
+        min-height: 100%;
+      }
+
+      .boot-splash {
+        display: grid;
+        place-items: center;
+        min-height: 100dvh;
+        background: #0f1c14;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: clamp(2rem, 8vw, 2.75rem);
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        color: #eef6ef;
+        user-select: none;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-splash" aria-hidden="true">Dough</div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

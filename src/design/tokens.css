@@ -1,6 +1,7 @@
 :root {
-  --font-display: 'Bricolage Grotesque', Georgia, serif;
-  --font-body: 'Figtree', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque',
+    Georgia, serif;
+  --font-body: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
 
   --bg: #0f1c14;
   --surface: #173023;
